@@ -125,7 +125,7 @@ unset EVAL_MAX_TASKS EVAL_TASK_FILTER
 | `openmanus` | OpenManus prompts → browser-use | нет |
 | `openhands` | OpenHands BrowserToolSet | нет, Python 3.12+ |
 | `deepagents` | LangGraph + Playwright MCP | Node.js / `npx` |
-| `qwen3-vl`, `uitars`, `jedi`, `opencua`, `evocua`, `fara` | screenshot-only executor | vLLM или GigaHF |
+| `qwen3-vl`, `qwen35-vl`, `uitars`, `jedi`, `opencua`, `evocua`, `fara` | screenshot-only executor | vLLM или GigaHF |
 
 Подробности, которые не дублируются здесь:
 

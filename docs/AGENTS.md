@@ -47,7 +47,7 @@ Config: `tests/bench/config.json`, tasks: `tests/bench/tasks/`. Browse: `http://
 
 ### Eval harnesses (`AGENT_HARNESS`)
 
-Public leaderboard (6 browser/DOM + 5 screenshot-only): `browser-use`, `ouroboros-cut`, `ouroboros-full-isolated`, `ouroboros-full-evolving`, `openmanus`, `openhands`; GUI: `qwen3-vl`, `uitars`, `opencua`, `evocua`, `fara`.
+Public leaderboard (6 browser/DOM + 5 screenshot-only): `browser-use`, `ouroboros-cut`, `ouroboros-full-isolated`, `ouroboros-full-evolving`, `openmanus`, `openhands`; GUI: `qwen3-vl`, `qwen35-vl`, `uitars`, `opencua`, `evocua`, `fara`.
 
 Also wired in the runner: `hermes-ouroboros`, `deepagents`, `jedi`. See [gui-agents.md](./gui-agents.md) and [`bench_eval/agents/`](../bench_eval/agents/README.md).
 

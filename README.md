@@ -16,7 +16,7 @@ Interfaces, prompts and catalog data are Russian. The verification contract read
 | UI configuration | 9 keys (8 controls + colour theme), 33 implementations |
 | Variants | 87 tasks from 25 donors through 20 profiles; 82 change exactly one control |
 | Evaluated harnesses | 6 browser/DOM configurations + 5 screenshot-only GUI-agent families |
-| Public leaderboard | 24 model–harness pairs |
+| Public leaderboard | 36 model–harness pairs |
 | Primary metric | Event-Match Score (EMS); Completion is recorded separately |
 
 Public leaderboard: [huggingface.co/spaces/ai-forever/WebPageBench](https://huggingface.co/spaces/ai-forever/WebPageBench).  

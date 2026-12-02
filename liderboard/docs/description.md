@@ -2,7 +2,7 @@
 
 Открытая среда оценки веб-агентов: успех задачи читается из лога типизированных событий интерфейса (**Event-Match Score**), без judge-модели и без скрейпинга страницы. Сюит — **152** задачи: 65 канонических сценариев и 87 вариантов контролов (светлая/тёмная тема) на **шести** обезличенных моках (маркет, книги, продукты, поезда, отели, файлы). «Главная» хаба — навигация, не отдельный набор задач. Интерфейсы, промпты и данные на русском; контракт верификации читает события, а не текст UI. Подробности: [EVAL_README.md](../../docs/EVAL_README.md).
 
-Прогоны в `liderboard/results/` — канон **152** задачи (EMS = `passed_tasks` / 152; непрогнанные считаются 0). Публичный лидерборд: 24 пары модель–harness.
+Прогоны в `liderboard/results/` — канон **152** задачи (EMS = `passed_tasks` / 152; непрогнанные считаются 0). Публичный лидерборд: 36 пар модель–harness.
 
 ## Бенчмарк
 
@@ -22,9 +22,9 @@
 
 `browser-use`, `ouroboros-cut`, `ouroboros-full-isolated`, `ouroboros-full-evolving`, `openmanus`, `openhands`
 
-Screenshot-only GUI (5 семейств): `qwen3-vl`, `uitars`, `opencua`, `evocua`, `fara`.
+Screenshot-only GUI (5 семейств): `qwen3-vl`, `qwen35-vl`, `uitars`, `opencua`, `evocua`, `fara`.
 
-В раннере также есть `hermes-ouroboros`, `deepagents`, `jedi` — не входят в 24 пары лидерборда.
+В раннере также есть `hermes-ouroboros`, `deepagents`, `jedi` — не входят в 36 пар лидерборда.
 
 Вход, который harness кладёт в модель в этом прогоне:
 
@@ -32,7 +32,7 @@ Screenshot-only GUI (5 семейств): `qwen3-vl`, `uitars`, `opencua`, `evoc
 |------|--------|
 | `text` | `openhands`; text-only модели на Ouroboros (скриншот в LLM не инжектится); DeepSeek на `browser-use`/`openmanus` (только DOM) |
 | `text+image` | `browser-use`, `openmanus`, `ouroboros-cut`, `ouroboros-full-*` (если модель видит скриншот) |
-| `image` | GUI-harness: `qwen3-vl`, `uitars`, `opencua`, `evocua`, `fara` |
+| `image` | GUI-harness: `qwen3-vl`, `qwen35-vl`, `uitars`, `opencua`, `evocua`, `fara` |
 
 ## Метрики лидерборда
 

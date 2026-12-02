@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-IMAGE_HARNESSES = frozenset({"qwen3-vl", "uitars", "jedi", "opencua", "evocua", "fara"})
+IMAGE_HARNESSES = frozenset({"qwen3-vl", "qwen35-vl", "uitars", "jedi", "opencua", "evocua", "fara"})
 TEXT_HARNESSES = frozenset({"openhands"})
 TEXT_IMAGE_HARNESSES = frozenset(
     {
