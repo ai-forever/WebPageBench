@@ -1,4 +1,4 @@
-"""UI checks for the defects reported against the 1.1.0 bench suite."""
+"""UI checks for the defects fixed in bench release v0.0.3."""
 
 from __future__ import annotations
 

@@ -4,7 +4,7 @@
 
 ### Project overview
 
-WebPageBench — an open environment for evaluating web agents from the interface’s own event log. The suite is `tests/bench` version **1.1.0** (**152** tasks: 65 canonical scenarios + 87 control variants across light/dark UI modes; six hub tabs: marketplace, books, grocery, rail, hotels, files). Bump `bench_eval/suite_version.py` together with `tests/bench/config.json` when the event contract or EMS matching changes. Primary metric: Event-Match Score (EMS). See [README.md](../README.md).
+WebPageBench — an open environment for evaluating web agents from the interface’s own event log. The suite is `tests/bench` (**152** tasks: 65 canonical scenarios + 87 control variants across light/dark UI modes; six hub tabs: marketplace, books, grocery, rail, hotels, files). Bench releases are git tags (`v0.0.2`, then `v0.0.3`); do not add a version field to the task config. Primary metric: Event-Match Score (EMS). See [README.md](../README.md).
 
 ### Services
 

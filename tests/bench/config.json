@@ -3,7 +3,6 @@
     "unified_bench": true,
     "bench_anonymized": true,
     "site_title": "WebPageBench",
-    "bench_version": "1.1.0",
     "login_data": {
       "login": "bench@example.com",
       "password": "bench123",
