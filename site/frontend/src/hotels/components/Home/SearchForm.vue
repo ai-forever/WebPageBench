@@ -55,6 +55,7 @@ import type { DestinationOption } from '@/hotels/services/searchDataset';
 import { useAllDestinations } from '@/hotels/composable/useAllDestinations';
 import { pushBenchRoute } from '@/common/benchNavigation';
 import { useHotelGuests } from '@/hotels/composable/useHotelGuests';
+import { HOTEL_EVENTS, useHotelTrackEvent } from '@/hotels/composable/useHotelTrackEvent';
 
 const router = useRouter();
 const route = useRoute();
@@ -65,6 +66,7 @@ const destination = ref<DestinationOption | null>(null);
 const checkIn = ref<Date | null>(null);
 const checkOut = ref<Date | null>(null);
 const { roomsCount, guestsCount, childrenCount } = useHotelGuests();
+const { send } = useHotelTrackEvent();
 
 function toISODate(d: Date) {
   const x = new Date(d);
@@ -85,8 +87,20 @@ const canSearch = computed(() => {
   return !!destination.value && !!checkIn.value && !!checkOut.value && !loading.value && !!selectedDatasetId.value;
 });
 
-function onSearch() {
-  if (!canSearch.value) return;
+async function onSearch() {
+  if (!canSearch.value || !destination.value || !checkIn.value || !checkOut.value) return;
+
+  const dest = destination.value;
+  try {
+    await send(HOTEL_EVENTS.selectCity, {
+      cityId: dest.cityId,
+      label: dest.label,
+      cityName: dest.cityName,
+      countryName: dest.countryName,
+    });
+  } catch {
+    // The chosen city is still in the route. A failed write must not trap the search.
+  }
 
   pushBenchRoute(router, {
     name: 'bench_hotel_search',

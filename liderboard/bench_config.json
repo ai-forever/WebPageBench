@@ -1,6 +1,7 @@
 {
   "benchmark": {
     "name": "WebPageBench",
+    "version": "1.1.0",
     "mock": "bench",
     "task_count": 152,
     "full_bench_min_tasks": 6,

@@ -346,9 +346,9 @@ flowchart TB
 | `select_station` | **SELECT_LIST** | rail | `typeahead` | Input + dropdown станций (по умолчанию) |
 | | | rail | `native_select` | HTML `<select>` |
 | `counter_guests` | **COUNTER** | hotels | `rooms_popup` | Popup с комнатами и stepper (по умолчанию) |
-| | | hotels | `inline_stepper` | +/- взрослых в строке поля |
-| | | hotels | `compact_select` | `<select>` с числом гостей |
-| | | hotels | `pill_buttons` | Горизонтальные pill-кнопки 1–6 |
+| | | hotels | `inline_stepper` | +/- взрослых, возраст ребёнка и второй номер |
+| | | hotels | `compact_select` | `<select>` взрослых, возраст ребёнка и второй номер |
+| | | hotels | `pill_buttons` | Pill-кнопки 1–6 взрослых, возраст ребёнка и второй номер |
 | `text_search` | **TXT** | shop, books | `standard` | Стандартный вид (по умолчанию) |
 | | | | `outlined` | Vuetify outlined |
 | | | | `filled` | Заливка фона поля |

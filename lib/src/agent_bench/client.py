@@ -249,6 +249,74 @@ def _uses_last_quantity_match(condition) -> bool:
     return bool(qty_keys) and any(key in parameters for key in qty_keys)
 
 
+def _uses_last_selection_match(condition) -> bool:
+    """Final choice wins for a hotel city and for each rail station field."""
+    match_mode = condition.get("match")
+    if match_mode in ("any", "last"):
+        return False
+    event_name = condition.get("event_name")
+    parameters = condition.get("parameters") or {}
+    if event_name == "bench_hotel_select_city":
+        return True
+    if event_name == "select_city" and "field" in parameters:
+        return True
+    return False
+
+
+def _line_still_in_cart(event) -> bool:
+    data = _event_data(event)
+    name = event.get("event_name")
+    if "amount" not in data or data.get("amount") is None:
+        return name == "basket_add"
+    amount = _to_number(data.get("amount"))
+    if amount is None:
+        return name == "basket_add"
+    return amount > 0
+
+
+def _basket_presence_event(condition, events):
+    """basket_add without amount matches a line that is still in the cart."""
+    parameters = condition.get("parameters") or {}
+    by_item: dict = {}
+    unscoped = []
+    for event in events:
+        if event.get("event_name") not in BASKET_QTY_EVENTS:
+            continue
+        data = _event_data(event)
+        item_id = data.get("item_id")
+        if item_id is None:
+            if event.get("event_name") == "basket_add":
+                unscoped.append(event)
+            continue
+        by_item[item_id] = event
+
+    lines = [event for event in by_item.values() if _line_still_in_cart(event)]
+    lines.extend(unscoped)
+    wanted_id = _identity_item_id(parameters) if "item_id" in parameters else None
+    if wanted_id is not None:
+        lines = [event for event in lines if _event_data(event).get("item_id") == wanted_id]
+    for event in lines:
+        if _parameters_match(parameters, _event_data(event)):
+            return event
+    return None
+
+
+def _last_selection_event(condition, events):
+    event_name = condition.get("event_name")
+    parameters = condition.get("parameters") or {}
+    scope_value = None
+    if event_name == "select_city":
+        scope_value, _op = _param_spec(parameters.get("field"))
+    last = None
+    for event in events:
+        if event.get("event_name") != event_name:
+            continue
+        if scope_value is not None and _event_data(event).get("field") != scope_value:
+            continue
+        last = event
+    return last
+
+
 def _identity_item_id(parameters):
     if "item_id" not in (parameters or {}):
         return None
@@ -264,7 +332,10 @@ def find_matching_event(condition, events):
 
     Quantity conditions (`amount` on basket_add/remove, `seats_amount`,
     guest counts) match the **last** logged state, not an intermediate click.
-    Other conditions still pass if any historical event matches.
+    `bench_hotel_select_city` matches the last city. `select_city` matches the
+    last event for that `field`. `basket_add` without `amount` matches only a
+    line that is still in the cart. Other conditions still pass if any
+    historical event matches. `match: "any"` keeps the historical rule.
     """
     event_name = condition.get("event_name")
     parameters = condition.get("parameters") or {}
@@ -285,6 +356,21 @@ def find_matching_event(condition, events):
         if _parameters_match(parameters, _event_data(last)):
             return last
         return None
+
+    if _uses_last_selection_match(condition):
+        last = _last_selection_event(condition, events)
+        if last is None:
+            return None
+        if _parameters_match(parameters, _event_data(last)):
+            return last
+        return None
+
+    if (
+        event_name == "basket_add"
+        and condition.get("match") != "any"
+        and "amount" not in parameters
+    ):
+        return _basket_presence_event(condition, events)
 
     for event in events:
         if event.get("event_name") != event_name:

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from bench_eval.suite_version import BENCH_VERSION
 from bench_eval.bench_verify import (
     BENCH_REGISTRY_PATH,
     BENCH_TESTS_DIR,
@@ -100,6 +101,11 @@ class TestBenchConfigs:
         td = base["test_data"]
         assert td.get("unified_bench") is True
         assert td.get("bench_anonymized") is True
+        assert td.get("bench_version") == BENCH_VERSION
+        leaderboard = json.loads(
+            (BENCH_TESTS_DIR.parents[1] / "liderboard" / "bench_config.json").read_text(encoding="utf-8")
+        )
+        assert leaderboard["benchmark"]["version"] == BENCH_VERSION
         assert "domain_configs" in base
         assert "bench_sections" in base
 

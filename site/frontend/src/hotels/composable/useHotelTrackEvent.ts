@@ -27,14 +27,14 @@ export function useHotelTrackEvent() {
 
   function send(eventName: string, payload: Record<string, unknown>) {
     const trackId = route.params.track_id;
-    if (!trackId || typeof trackId !== 'string') return;
+    if (!trackId || typeof trackId !== 'string') return Promise.resolve();
 
     const body = {
       ...payload,
       state_id: route.params.state_id,
     };
 
-    void store.dispatch(SEND_EVENT, {
+    return store.dispatch(SEND_EVENT, {
       trackId,
       eventName,
       eventData: JSON.stringify(body),

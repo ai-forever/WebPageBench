@@ -14,6 +14,7 @@
         @keydown.up.prevent="move(-1)"
         @keydown.enter.prevent="pickActive()"
         @keydown.esc="close"
+        @blur="onBlur"
       />
 
       <button v-if="modelValue" class="clearBtn" type="button" @click="clear">×</button>
@@ -35,7 +36,7 @@
             type="button"
             :class="{ active: idx === activeIndex }"
             @mouseenter="activeIndex = idx"
-            @click="select(opt)"
+            @mousedown.prevent="select(opt)"
           >
             <div class="optTitle">{{ opt.cityName }}</div>
             <div class="optSub">{{ opt.countryName }}</div>
@@ -121,6 +122,25 @@ function onInput(e: Event) {
   query.value = (e.target as HTMLInputElement).value;
 }
 
+function exactMatch(text: string): DestinationOption | null {
+  const q = text.trim().toLowerCase();
+  if (!q) return null;
+  const hits = (props.options || []).filter((opt) => {
+    const label = opt.label.toLowerCase();
+    const city = opt.cityName.toLowerCase();
+    const combined = `${opt.cityName}, ${opt.countryName}`.toLowerCase();
+    return label === q || city === q || combined === q;
+  });
+  return hits.length === 1 ? hits[0] : null;
+}
+
+function commitTyped(text: string) {
+  const opt = exactMatch(text);
+  if (!opt || props.modelValue?.cityId === opt.cityId) return false;
+  select(opt);
+  return true;
+}
+
 function select(opt: DestinationOption) {
   send(HOTEL_EVENTS.selectCity, {
     cityId: opt.cityId,
@@ -151,12 +171,21 @@ function pickActive() {
   if (opt) select(opt);
 }
 
+function onBlur() {
+  const typed = inputRef.value?.value || query.value;
+  if (commitTyped(typed)) return;
+  close();
+}
+
 function onWindowDown(e: MouseEvent) {
   if (!isOpen.value) return;
   const target = e.target as HTMLElement | null;
   if (!target) return;
   const wrap = target.closest('.inputWrap');
-  if (!wrap) close();
+  if (wrap) return;
+  const typed = inputRef.value?.value || query.value;
+  if (commitTyped(typed)) return;
+  close();
 }
 
 onMounted(() => {

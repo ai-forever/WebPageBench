@@ -10,6 +10,7 @@ Interfaces, prompts and catalog data are Russian. The verification contract read
 
 | | |
 |---|---|
+| Suite version | **1.1.0** (`tests/bench/config.json` → `test_data.bench_version`) |
 | Tasks | **152** — 65 canonical scenarios and 87 control variants (light/dark UI modes) |
 | Sites | 6 de-branded mock tabs under one hub |
 | Events | 19 semantic event types; 521 conditions (3.4 per task on average) |

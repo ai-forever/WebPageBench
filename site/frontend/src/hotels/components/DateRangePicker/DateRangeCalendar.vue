@@ -42,6 +42,7 @@
                     type="button"
                     :disabled="isDisabled(day)"
                     :class="dayClass(day)"
+                    :aria-label="dayAriaLabel(day)"
                     @mouseenter="onHover(day)"
                     @mouseleave="onHover(null)"
                     @click="pick(day)"
@@ -86,6 +87,15 @@ const monthNames = [
   'Январь','Февраль','Март','Апрель','Май','Июнь',
   'Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'
 ];
+
+const monthGenitive = [
+  'января','февраля','марта','апреля','мая','июня',
+  'июля','августа','сентября','октября','ноября','декабря'
+];
+
+function dayAriaLabel(day: Date) {
+  return `${day.getDate()} ${monthGenitive[day.getMonth()]} ${day.getFullYear()}`;
+}
 
 function startOfDay(d: Date) {
   const x = new Date(d);
@@ -443,16 +453,16 @@ watch(
   font-size: 16px;
   line-height: 1.231;
   font-weight: 500;
-  color: #292f37;
+  color: var(--bench-text, #292f37);
   font-family: PTRootUI, sans-serif;
 }
 
 .mYear {
   font-size: 12px;
   font-weight: 600;
-  opacity: 0.6;
+  opacity: 0.85;
   line-height: 1.231;
-  color: #292f37;
+  color: var(--bench-text-muted, #292f37);
   font-family: PTRootUI, sans-serif;
 }
 
@@ -495,7 +505,7 @@ watch(
 .yearLabel {
   font-size: 20px;
   font-weight: 700;
-  color: rgba(45, 49, 55, 0.55);
+  color: var(--bench-text-muted, rgba(45, 49, 55, 0.55));
   text-align: end;
   font-family: PTRootUI, sans-serif;
 }

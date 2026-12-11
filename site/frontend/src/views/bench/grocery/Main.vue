@@ -86,6 +86,7 @@ import {
   applyDefaultMockLoginFromTrackConfig,
   isGroceryLoggedIn,
   syncGrocerySessionFromTrackConfig } from '@/utils/localCache.js';
+import { _logActivity } from '@/common/trackHelper';
 import SearchBar from '../../ui/SearchBar.vue';
 import MenuBar from '../../ui/MenuBar.vue';
 import GroceryItem from './components/GroceryItem.vue';
@@ -305,11 +306,15 @@ export default defineComponent({
       const username = getGroceryCurrentUser() || 'guest';
       incrementGroceryBasketItem(username, itemId, 1);
       this.loadBasket();
+      const amount = this.basket[itemId] || 0;
+      _logActivity(this, { type: 'basket_add', item_id: itemId, amount });
     },
     decrementItem(itemId) {
       const username = getGroceryCurrentUser() || 'guest';
       incrementGroceryBasketItem(username, itemId, -1);
       this.loadBasket();
+      const amount = this.basket[itemId] || 0;
+      _logActivity(this, { type: 'basket_remove', item_id: itemId, amount });
     } } });
 </script>
 

@@ -1,51 +1,37 @@
 <template>
-  <FieldShell class="inline-guests">
-    <template #label>Гости</template>
-    <div class="guests-row">
-      <button type="button" class="step-btn" :disabled="adults <= 1" @click="dec">−</button>
-      <span class="count">{{ adults }}</span>
-      <button type="button" class="step-btn" :disabled="adults >= 6" @click="inc">+</button>
-    </div>
-  </FieldShell>
+  <GuestAltLayout class="inline-guests">
+    <template #adults="{ room, index }">
+      <div class="guests-row">
+        <button type="button" class="step-btn" :disabled="room.adults <= 1" @click="dec(index)">−</button>
+        <span class="count">{{ room.adults }}</span>
+        <button type="button" class="step-btn" :disabled="room.adults >= 6" @click="inc(index)">+</button>
+      </div>
+    </template>
+  </GuestAltLayout>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import FieldShell from '@/hotels/components/Home/FieldShell.vue';
-import { HOTEL_EVENTS, useHotelTrackEvent } from '@/hotels/composable/useHotelTrackEvent';
-import { useHotelGuests } from '@/hotels/composable/useHotelGuests';
+import GuestAltLayout from './GuestAltLayout.vue';
+import { useGuestCommit } from './useGuestCommit';
 
-const { send } = useHotelTrackEvent();
-const { guestsCount, setSingleRoomAdults } = useHotelGuests();
-const adults = ref(Math.min(6, Math.max(1, guestsCount.value)));
+const { rooms, setRoomAdults, commit } = useGuestCommit();
 
-function emitGuests() {
-  setSingleRoomAdults(adults.value);
-  send(HOTEL_EVENTS.selectGuests, {
-    rooms: [{ adults: adults.value, kids: [] }],
-    roomsCount: 1,
-    guestsCount: adults.value,
-  });
+function inc(index: number) {
+  const room = rooms.value[index];
+  if (!room || room.adults >= 6) return;
+  setRoomAdults(index, room.adults + 1);
+  commit();
 }
 
-function inc() {
-  adults.value += 1;
-  emitGuests();
-}
-
-function dec() {
-  if (adults.value > 1) {
-    adults.value -= 1;
-    emitGuests();
-  }
+function dec(index: number) {
+  const room = rooms.value[index];
+  if (!room || room.adults <= 1) return;
+  setRoomAdults(index, room.adults - 1);
+  commit();
 }
 </script>
 
 <style scoped>
-.inline-guests {
-  border-radius: 12px;
-}
-
 .guests-row {
   display: flex;
   align-items: center;
@@ -55,9 +41,10 @@ function dec() {
 .step-btn {
   inline-size: 28px;
   block-size: 28px;
-  border: 1px solid #c4c4c4;
+  border: 1px solid var(--bench-border, #c4c4c4);
   border-radius: 8px;
-  background: #fff;
+  background: var(--bench-surface-elevated, #fff);
+  color: var(--bench-text, #2d3137);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -74,5 +61,6 @@ function dec() {
   font-weight: 600;
   min-inline-size: 20px;
   text-align: center;
+  color: var(--bench-text, #2d3137);
 }
 </style>
