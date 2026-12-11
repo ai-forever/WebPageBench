@@ -100,6 +100,7 @@ class TestBenchConfigs:
         td = base["test_data"]
         assert td.get("unified_bench") is True
         assert td.get("bench_anonymized") is True
+        assert "bench_version" not in td
         assert "domain_configs" in base
         assert "bench_sections" in base
 

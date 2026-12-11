@@ -1,40 +1,31 @@
 <template>
-  <FieldShell auto-height>
-    <template #label>Гости</template>
-    <div class="pillRow">
-      <button
-        v-for="n in maxGuests"
-        :key="n"
-        type="button"
-        class="pill"
-        :class="{ active: selected === n }"
-        @click="pick(n)"
-      >
-        {{ n }}
-      </button>
-    </div>
-  </FieldShell>
+  <GuestAltLayout>
+    <template #adults="{ room, index }">
+      <div class="pillRow">
+        <button
+          v-for="n in 6"
+          :key="n"
+          type="button"
+          class="pill"
+          :class="{ active: room.adults === n }"
+          @click="pick(index, n)"
+        >
+          {{ n }}
+        </button>
+      </div>
+    </template>
+  </GuestAltLayout>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import FieldShell from '@/hotels/components/Home/FieldShell.vue';
-import { HOTEL_EVENTS, useHotelTrackEvent } from '@/hotels/composable/useHotelTrackEvent';
-import { useHotelGuests } from '@/hotels/composable/useHotelGuests';
+import GuestAltLayout from './GuestAltLayout.vue';
+import { useGuestCommit } from './useGuestCommit';
 
-const { send } = useHotelTrackEvent();
-const { guestsCount, setSingleRoomAdults } = useHotelGuests();
-const maxGuests = 6;
-const selected = ref(Math.min(maxGuests, Math.max(1, guestsCount.value)));
+const { setRoomAdults, commit } = useGuestCommit();
 
-function pick(n: number) {
-  selected.value = n;
-  setSingleRoomAdults(n);
-  send(HOTEL_EVENTS.selectGuests, {
-    rooms: [{ adults: n, kids: [] }],
-    roomsCount: 1,
-    guestsCount: n,
-  });
+function pick(index: number, n: number) {
+  setRoomAdults(index, n);
+  commit();
 }
 </script>
 
@@ -49,8 +40,9 @@ function pick(n: number) {
   min-inline-size: 32px;
   padding: 6px 10px;
   border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: #fff;
+  border: 1px solid var(--bench-border, #cbd5e1);
+  background: var(--bench-surface-elevated, #fff);
+  color: var(--bench-text, #2d3137);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;

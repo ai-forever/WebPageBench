@@ -74,14 +74,14 @@ function onEnd(d: Date | null) {
 .inline-head {
   font-size: 12px;
   line-height: 16px;
-  color: rgba(45, 49, 55, 0.85);
+  color: var(--bench-text, rgba(45, 49, 55, 0.85));
   margin-block-end: 6px;
 }
 
 .inline-calendar {
   border: 1px solid rgba(41, 47, 55, 0.12);
   border-radius: 12px;
-  background: #fff;
+  background: var(--bench-surface-elevated, #fff);
   padding: 8px;
   height: min(360px, 55vh);
   min-block-size: 280px;

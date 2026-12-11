@@ -164,12 +164,12 @@ export const ActivityTracker = {
         });
       }
 
-      this.sendEvent(activity);
+      return this.sendEvent(activity);
     },
 
     sendEvent(event) {
       let fromLogEventView = this.$route.name === "event_log";
-      if (fromLogEventView) return;
+      if (fromLogEventView) return Promise.resolve();
 
       let trackId = this.$route.params.track_id;
       
@@ -181,18 +181,14 @@ export const ActivityTracker = {
         const fromPath = event && event.new_path ? String(event.new_path).split("/")[1] : "";
         trackId = fromPath;
         console.log("TrackId not found, using event.new_path", trackId);
-        if (!trackId) return;
+        if (!trackId) return Promise.resolve();
       }
 
-      this.$store
-        .dispatch(SEND_EVENT, {
-          trackId: trackId,
-          eventName: event.type,
-          eventData: JSON.stringify(event),
-        })
-        .then(() => {
-          // console.log('Data sent successfully');
-        });
+      return this.$store.dispatch(SEND_EVENT, {
+        trackId: trackId,
+        eventName: event.type,
+        eventData: JSON.stringify(event),
+      });
     },
 
     trackClick(event) {

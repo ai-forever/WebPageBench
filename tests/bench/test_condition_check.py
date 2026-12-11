@@ -5,8 +5,8 @@ from __future__ import annotations
 from lib.src.agent_bench.client import condition_matches_events
 
 
-def _ev(name: str, **data) -> dict:
-    return {"event_name": name, "event_data": data}
+def _ev(event_name: str, **data) -> dict:
+    return {"event_name": event_name, "event_data": data}
 
 
 def test_basket_amount_fails_when_final_qty_is_higher():
@@ -120,6 +120,92 @@ def test_hotel_guests_uses_final_count():
         _ev("bench_hotel_select_guests", guestsCount=3, roomsCount=1),
     ]
     assert condition_matches_events(condition, events) is False
+
+
+def test_hotel_city_uses_final_selection():
+    condition = {
+        "event_name": "bench_hotel_select_city",
+        "parameters": {"cityId": "ch-zrh", "cityName": "Цюрих"},
+    }
+    events = [
+        _ev("bench_hotel_select_city", cityId="ch-zrh", cityName="Цюрих"),
+        _ev("bench_hotel_select_city", cityId="ae-dxb", cityName="Дубай"),
+    ]
+    assert condition_matches_events(condition, events) is False
+    assert condition_matches_events(
+        {
+            "event_name": "bench_hotel_select_city",
+            "parameters": {"cityId": "ae-dxb", "cityName": "Дубай"},
+        },
+        events,
+    )
+
+
+def test_hotel_city_match_any_keeps_replaced_city():
+    condition = {
+        "event_name": "bench_hotel_select_city",
+        "match": "any",
+        "parameters": {"cityId": "ch-zrh"},
+    }
+    events = [
+        _ev("bench_hotel_select_city", cityId="ch-zrh"),
+        _ev("bench_hotel_select_city", cityId="ae-dxb"),
+    ]
+    assert condition_matches_events(condition, events) is True
+
+
+def test_rail_station_uses_last_event_for_that_field():
+    events = [
+        _ev("select_city", field="from", name="Москва"),
+        _ev("select_city", field="to", name="Санкт-Петербург"),
+        _ev("select_city", field="from", name="Казань"),
+    ]
+    assert condition_matches_events(
+        {"event_name": "select_city", "parameters": {"field": "from", "name": "Москва"}},
+        events,
+    ) is False
+    assert condition_matches_events(
+        {"event_name": "select_city", "parameters": {"field": "from", "name": "Казань"}},
+        events,
+    )
+    assert condition_matches_events(
+        {"event_name": "select_city", "parameters": {"field": "to", "name": "Санкт-Петербург"}},
+        events,
+    )
+
+
+def test_empty_basket_add_fails_when_the_only_item_was_removed():
+    condition = {"event_name": "basket_add", "parameters": {}}
+    events = [
+        _ev("basket_add", item_id="item_a", amount=1),
+        _ev("basket_remove", item_id="item_a", amount=0),
+    ]
+    assert condition_matches_events(condition, events) is False
+
+
+def test_empty_basket_add_passes_when_another_item_remains():
+    condition = {"event_name": "basket_add", "parameters": {}}
+    events = [
+        _ev("basket_add", item_id="item_a", amount=1),
+        _ev("basket_remove", item_id="item_a", amount=0),
+        _ev("basket_add", item_id="item_b", amount=1),
+    ]
+    assert condition_matches_events(condition, events) is True
+
+
+def test_item_basket_add_without_amount_fails_after_removal():
+    condition = {"event_name": "basket_add", "parameters": {"item_id": "item_named"}}
+    events = [
+        _ev("basket_add", item_id="item_named", amount=1),
+        _ev("basket_remove", item_id="item_named", amount=0),
+    ]
+    assert condition_matches_events(condition, events) is False
+
+
+def test_rail_ticket_basket_add_without_item_id_stays_in_cart():
+    condition = {"event_name": "basket_add", "parameters": {}}
+    events = [_ev("basket_add", train_id="train-1", train_name="экспресс")]
+    assert condition_matches_events(condition, events) is True
 
 
 def test_match_any_keeps_intermediate_basket_qty():

@@ -33,6 +33,8 @@
             type="text"
             :placeholder="form.from ? '' : 'Откуда'"
             @input="onFromInput"
+            @blur="commitTypedStation('from')"
+            @keydown.enter.prevent="commitTypedStation('from')"
             @click.stop="handleFromFieldClick"
           />
         </div>
@@ -69,6 +71,8 @@
             type="text"
             :placeholder="form.to ? '' : 'Куда'"
             @input="onToInput"
+            @blur="commitTypedStation('to')"
+            @keydown.enter.prevent="commitTypedStation('to')"
             @click.stop="handleToFieldClick"
           />
         </div>
@@ -468,10 +472,28 @@ export default defineComponent({
       this.datePickerMode = "departure";
       this.showDatePicker = true;
     },
+    stationByName(raw) {
+      const query = String(raw || "").trim().toLowerCase();
+      if (!query) return null;
+      return this.stations.find((station) => station.name.toLowerCase() === query) || null;
+    },
+    commitTypedStation(field) {
+      const station = this.stationByName(this.form[field]);
+      if (!station) return;
+      this.form[field] = station.name;
+      _logActivity(this, {
+        type: "select_city",
+        direction: field,
+        field,
+        name: station.name,
+      });
+    },
     swapStations() {
       const temp = this.form.from;
       this.form.from = this.form.to;
       this.form.to = temp;
+      this.commitTypedStation("from");
+      this.commitTypedStation("to");
     },
     handleDateSelect(date) {
       // Capture the date string for logging BEFORE any state changes
@@ -546,6 +568,8 @@ export default defineComponent({
       return isValid;
     },
     search() {
+      this.commitTypedStation("from");
+      this.commitTypedStation("to");
       if (!this.validateForm()) {
         return;
       }

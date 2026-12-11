@@ -262,6 +262,62 @@ export default {
       }
       return false;
     },
+    usesLastSelectionMatch(condition) {
+      if (!condition || condition.match === 'any' || condition.match === 'last') return false;
+      if (condition.event_name === 'bench_hotel_select_city') return true;
+      const parameters = condition.parameters || {};
+      return condition.event_name === 'select_city'
+        && Object.prototype.hasOwnProperty.call(parameters, 'field');
+    },
+    lastSelectionEvent(condition) {
+      const eventName = condition.event_name;
+      const parameters = condition.parameters || {};
+      const events = this.events || [];
+      const scope = eventName === 'select_city' ? this.paramSpec(parameters.field).expected : null;
+      let last = null;
+      for (const event of events) {
+        if (event.event_name !== eventName) continue;
+        if (scope != null && this.parseEventData(event).field !== scope) continue;
+        last = event;
+      }
+      return last;
+    },
+    eventStillInCart(event) {
+      const data = this.parseEventData(event);
+      if (!Object.prototype.hasOwnProperty.call(data, 'amount') || data.amount == null) {
+        return event.event_name === 'basket_add';
+      }
+      const amount = this.toNumber(data.amount);
+      if (amount == null) return event.event_name === 'basket_add';
+      return amount > 0;
+    },
+    basketPresenceEvent(parameters) {
+      const events = this.events || [];
+      const byItem = new Map();
+      const unscoped = [];
+      for (const event of events) {
+        if (event.event_name !== 'basket_add' && event.event_name !== 'basket_remove') continue;
+        const data = this.parseEventData(event);
+        if (data.item_id == null) {
+          if (event.event_name === 'basket_add') unscoped.push(event);
+        } else {
+          byItem.set(data.item_id, event);
+        }
+      }
+      let lines = [];
+      for (const event of byItem.values()) {
+        if (this.eventStillInCart(event)) lines.push(event);
+      }
+      lines = lines.concat(unscoped);
+      const itemId = this.identityItemId(parameters);
+      if (itemId !== undefined) {
+        lines = lines.filter((event) => this.parseEventData(event).item_id === itemId);
+      }
+      for (const event of lines) {
+        if (this.conditionMatchesEventData(parameters, this.parseEventData(event))) return event;
+      }
+      return null;
+    },
     quantityEventFamily(eventName) {
       if (eventName === 'basket_add' || eventName === 'basket_remove') {
         return ['basket_add', 'basket_remove'];
@@ -295,6 +351,20 @@ export default {
         }
         if (!last) return null;
         return this.conditionMatchesEventData(parameters, this.parseEventData(last)) ? last : null;
+      }
+
+      if (this.usesLastSelectionMatch(condition)) {
+        const last = this.lastSelectionEvent(condition);
+        if (!last) return null;
+        return this.conditionMatchesEventData(parameters, this.parseEventData(last)) ? last : null;
+      }
+
+      if (
+        eventName === 'basket_add'
+        && condition.match !== 'any'
+        && !Object.prototype.hasOwnProperty.call(parameters, 'amount')
+      ) {
+        return this.basketPresenceEvent(parameters);
       }
 
       for (const event of events) {

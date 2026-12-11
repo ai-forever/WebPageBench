@@ -8,8 +8,6 @@ import sys
 from pathlib import Path
 from typing import Any, Callable
 
-import pytest
-
 _BENCH_DIR = Path(__file__).resolve().parent
 if str(_BENCH_DIR) not in sys.path:
     sys.path.insert(0, str(_BENCH_DIR))
@@ -505,42 +503,62 @@ def _pick_hotel_iso_date(page, iso_date: str) -> None:
     pause(page, 250)
 
 
+def _set_alt_hotel_guests(page, rooms: list[dict[str, Any]], counter_variant: str) -> None:
+    root = page.locator(".controlGuests")
+    add_room = root.locator(".addRoomBtn")
+    while root.locator(".guest-room").count() < len(rooms):
+        assert add_room.count(), "alt guest widget has no add-room control"
+        add_room.first.click()
+        pause(page, 150)
+    for idx, room in enumerate(rooms):
+        scope = root.locator(".guest-room").nth(idx)
+        adults = int(room.get("adults") or 1)
+        if counter_variant == "pill_buttons":
+            scope.locator(".pill").filter(has_text=re.compile(rf"^{adults}$")).first.click()
+            pause(page, 120)
+        elif counter_variant == "compact_select":
+            select = scope.locator("select.compact-select")
+            current = select.input_value()
+            if current == str(adults):
+                select.select_option("1" if adults != 1 else "2")
+                pause(page, 80)
+            select.select_option(str(adults))
+            pause(page, 120)
+        else:
+            plus = scope.locator(".step-btn").nth(1)
+            minus = scope.locator(".step-btn").nth(0)
+            count_el = scope.locator(".count")
+            current = int((count_el.inner_text() or "1").strip() or "1")
+            changed = False
+            while current < adults:
+                plus.click()
+                current += 1
+                changed = True
+                pause(page, 80)
+            while current > adults:
+                minus.click()
+                current -= 1
+                changed = True
+                pause(page, 80)
+            if not changed:
+                if adults < 6:
+                    plus.click()
+                    pause(page, 80)
+                    minus.click()
+                else:
+                    minus.click()
+                    pause(page, 80)
+                    plus.click()
+            pause(page, 120)
+        for age in room.get("kids") or []:
+            scope.locator("select.kidSelect").select_option(str(age))
+            pause(page, 150)
+
+
 def _set_hotel_guests(page, guests: dict[str, Any], *, counter_variant: str = "rooms_popup") -> None:
     rooms = guests.get("rooms") or [{"adults": 2, "kids": []}]
-    adults_total = sum(int(room.get("adults") or 2) for room in rooms)
-    if counter_variant == "pill_buttons":
-        n = min(max(adults_total, 1), 6)
-        page.locator(".pill").filter(has_text=re.compile(rf"^{n}$")).first.click()
-        pause(page, 400)
-        return
-    if counter_variant == "compact_select":
-        n = min(max(adults_total, 1), 6)
-        select = page.locator("select.compact-select").first
-        select.select_option(str(1 if n != 1 else 2))
-        pause(page, 120)
-        select.select_option(str(n))
-        pause(page, 400)
-        return
-    if counter_variant == "inline_stepper":
-        n = min(max(adults_total, 1), 6)
-        plus = page.locator(".step-btn").nth(1)
-        minus = page.locator(".step-btn").nth(0)
-        count_el = page.locator(".count").first
-        current = int((count_el.inner_text() or "1").strip() or "1")
-        while current < n:
-            plus.click()
-            current += 1
-            pause(page, 120)
-        while current > n:
-            minus.click()
-            current -= 1
-            pause(page, 120)
-        if n == 1:
-            plus.click()
-            pause(page, 120)
-            minus.click()
-            pause(page, 120)
-        pause(page, 400)
+    if counter_variant in {"pill_buttons", "compact_select", "inline_stepper"}:
+        _set_alt_hotel_guests(page, rooms, counter_variant)
         return
     page.locator(".controlGuests, .guestsField").first.click()
     page.locator(".doneBtn").first.wait_for(state="visible", timeout=8000)
@@ -634,10 +652,6 @@ def run_hotels(page, track_id: str, stem: str, task: dict[str, Any]) -> None:
     guests = cond_params(task, "bench_hotel_select_guests")
     counter_variant = variants.get("counter_guests", "rooms_popup")
     if guests:
-        rooms = guests.get("rooms") or []
-        has_kids = any(room.get("kids") for room in rooms)
-        if counter_variant != "rooms_popup" and (len(rooms) > 1 or has_kids):
-            pytest.skip(f"{stem}: alt guest widget cannot encode rooms/kids")
         _set_hotel_guests(page, guests, counter_variant=counter_variant)
     elif stem.startswith("hotel_atomic_select_guests"):
         _set_hotel_guests(page, {"rooms": [{"adults": 2, "kids": []}]}, counter_variant=counter_variant)

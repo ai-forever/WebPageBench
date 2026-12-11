@@ -1,7 +1,7 @@
 <template>
   <section class="front">
     <!-- Background layer (absolute, full size) -->
-    <div class="blockWrapper" aria-hidden="true">
+    <div class="blockWrapper">
       <div class="promo isRebranding">
         <div class="blockTitle">
           <div>

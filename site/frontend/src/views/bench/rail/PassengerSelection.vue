@@ -409,7 +409,7 @@
                 <span v-for="(seat, idx) in selectedSeats" :key="idx">
                   вагон {{ seat.carriageNumber }}, место {{ seat.seatNumber }}{{ idx < selectedSeats.length - 1 ? '; ' : '' }}
                 </span>
-                добавлена в корзину.
+                выбрана. В корзину она попадёт после оформления заказа или выбора дополнительных поездок.
               </p>
             </div>
 
@@ -418,7 +418,7 @@
               <div class="action-buttons">
                 <template v-if="isReturnTrip">
                   <!-- Return trip: show additional trips + submit order -->
-                  <button class="additional-trips-btn" @click="goToAdditionalTrips">
+                  <button class="additional-trips-btn" :disabled="!isFormValid" @click="goToAdditionalTrips">
                     ВЫБРАТЬ ДОПОЛНИТЕЛЬНЫЕ ПОЕЗДКИ
                   </button>
                   <button class="submit-order-btn" :disabled="!isFormValid" @click="submitOrder">
@@ -433,7 +433,7 @@
                 </template>
                 <template v-else>
                   <!-- One-way trip: show additional trips + submit order -->
-                  <button class="additional-trips-btn" @click="goToAdditionalTrips">
+                  <button class="additional-trips-btn" :disabled="!isFormValid" @click="goToAdditionalTrips">
                     ВЫБРАТЬ ДОПОЛНИТЕЛЬНЫЕ ПОЕЗДКИ
                   </button>
                   <button class="submit-order-btn" :disabled="!isFormValid" @click="submitOrder">
@@ -760,12 +760,8 @@ export default defineComponent({
       const tariff = this.ticketTariffOptions.find(t => t.value === tariffValue);
       return tariff ? tariff.description : "";
     },
-    goToReturnTrip() {
-      // Save current ticket to basket first, then go to return trip selection
-      this.saveTicketToBasket();
-
-      // Log basket_add event for outbound trip
-      const passengersData = this.passengers.map((p, idx) => {
+    basketPassengers() {
+      return this.passengers.map((p, idx) => {
         if (p === 'new') {
           const data = this.passengerData[idx];
           return {
@@ -788,7 +784,8 @@ export default defineComponent({
         }
         return null;
       }).filter(Boolean);
-
+    },
+    logBasketAdd(direction) {
       _logActivity(this, {
         type: "basket_add",
         train_id: this.train.id,
@@ -805,10 +802,19 @@ export default defineComponent({
           seat_number: seat.seatNumber,
           price: seat.price,
         })),
-        passengers: passengersData,
+        passengers: this.basketPassengers(),
         total_price: this.totalPrice,
-        direction: "outbound",
+        direction,
       });
+    },
+    async goToReturnTrip() {
+      // Save current ticket to basket first, then go to return trip selection
+      this.saveTicketToBasket();
+      try {
+        await this.logBasketAdd("outbound");
+      } catch (e) {
+        // The ticket is already saved. A failed write must not trap the booking.
+      }
 
       // Set up return trip booking session
       const session = getRailBookingSession() || {};
@@ -1006,9 +1012,14 @@ export default defineComponent({
         });
       }
     },
-    goToAdditionalTrips() {
-      // Save current ticket first
+    async goToAdditionalTrips() {
+      if (!this.isFormValid) return;
       this.saveTicketToBasket();
+      try {
+        await this.logBasketAdd(this.isReturnTrip ? "return" : "outbound");
+      } catch (e) {
+        // The ticket is already saved. A failed write must not trap the booking.
+      }
 
       // Navigate back to search for additional trips
       this.$router.push({
@@ -1022,56 +1033,15 @@ export default defineComponent({
         }
       });
     },
-    submitOrder() {
+    async submitOrder() {
       if (!this.isFormValid) return;
 
       this.saveTicketToBasket();
-
-      // Log basket_add event with all booking details
-      const passengersData = this.passengers.map((p, idx) => {
-        if (p === 'new') {
-          const data = this.passengerData[idx];
-          return {
-            type: 'new',
-            name: `${data.lastName} ${data.firstName} ${data.middleName}`.trim(),
-            birth_date: data.birthDate,
-            gender: data.gender,
-            document_type: data.documentType,
-            tariff: this.passengerTariffs[idx],
-          };
-        } else if (p) {
-          const option = this.passengerOptions.find(opt => opt.value === p);
-          return {
-            type: p.startsWith('saved_') ? 'saved' : p,
-            name: option?.userData?.name || null,
-            birth_date: option?.userData?.birthday || null,
-            gender: option?.userData?.gender || null,
-            tariff: this.passengerTariffs[idx],
-          };
-        }
-        return null;
-      }).filter(Boolean);
-
-      _logActivity(this, {
-        type: "basket_add",
-        train_id: this.train.id,
-        train_number: this.train.number,
-        train_name: this.train.name,
-        from_station: this.train.fromStation,
-        to_station: this.train.toStation,
-        departure_date: this.departureDate,
-        departure_time: this.train.departureTime,
-        tariff_name: this.selectedClassName,
-        tariff_code: this.selectedClassCode,
-        seats: this.selectedSeats.map(seat => ({
-          carriage_number: seat.carriageNumber,
-          seat_number: seat.seatNumber,
-          price: seat.price,
-        })),
-        passengers: passengersData,
-        total_price: this.totalPrice,
-        direction: this.isReturnTrip ? "return" : "outbound",
-      });
+      try {
+        await this.logBasketAdd(this.isReturnTrip ? "return" : "outbound");
+      } catch (e) {
+        // The ticket is already saved. A failed write must not trap the booking.
+      }
 
       // Navigate to checkout page
       this.$router.push({
