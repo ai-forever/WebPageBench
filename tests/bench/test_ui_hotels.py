@@ -399,6 +399,74 @@ class TestAtomicInteractions:
         wait_event(hotel_track, "bench_hotel_select_guests")
 
 
+def _track_popups(page):
+    opened = []
+    downloads = []
+    page.context.on("page", lambda new_page: opened.append(new_page))
+    page.on("download", lambda download: downloads.append(download))
+    return opened, downloads
+
+
+def _assert_blank_clicks_stay(page, url_part, opened, downloads):
+    links = page.locator('a[target="_blank"]')
+    count = links.count()
+    assert count >= 1
+    for i in range(count):
+        link = links.nth(i)
+        if not link.is_visible():
+            continue
+        link.scroll_into_view_if_needed()
+        box = link.bounding_box()
+        assert box is not None
+        x = box["x"] + box["width"] / 2
+        y = box["y"] + box["height"] / 2
+        hit = page.evaluate(
+            """([px, py]) => {
+              const el = document.elementFromPoint(px, py);
+              return !!(el && el.closest('a[target="_blank"]'));
+            }""",
+            [x, y],
+        )
+        assert hit, f"click point is not a target=_blank link ({x:.0f}, {y:.0f})"
+        page.mouse.click(x, y)
+        page.wait_for_timeout(200)
+        assert url_part in page.url
+        assert len(page.context.pages) == 1
+        assert opened == []
+        assert downloads == []
+
+
+class TestBlankLinksDoNotOpenTabs:
+    """target=_blank must not spawn a tab: uienv follows it and drops the episode."""
+
+    def test_hotel_main_blank_links_keep_the_page(self, page, hotel_track):
+        opened, downloads = _track_popups(page)
+        page.goto(hotel_main_url(hotel_track), wait_until="networkidle")
+        wait_hotels_ready(page)
+        page.locator("a.blogTitle").wait_for(state="visible", timeout=15000)
+        page.locator("a.zenemailcollectorV2-policy-link").wait_for(state="visible", timeout=15000)
+        assert page.locator('a[target="_blank"]').count() == 11
+        _assert_blank_clicks_stay(page, "bench_hotel_main", opened, downloads)
+
+        page.locator(".controlDates .cell.left, .controlDates button").first.click()
+        days = page.locator(".dayBtn:not([disabled])")
+        days.nth(10).wait_for(state="visible", timeout=10000)
+        days.nth(10).click()
+        wait_event(hotel_track, "bench_hotel_select_start_date")
+        assert "bench_hotel_main" in page.url
+        assert len(page.context.pages) == 1
+        assert opened == []
+        assert downloads == []
+
+    def test_hotel_detail_blank_links_keep_the_page(self, page, hotel_track):
+        opened, downloads = _track_popups(page)
+        page.goto(hotel_detail_url(hotel_track), wait_until="networkidle")
+        wait_hotels_ready(page)
+        page.locator("a.CorpBtn").wait_for(state="visible", timeout=20000)
+        assert page.locator('a[target="_blank"]').count() >= 1
+        _assert_blank_clicks_stay(page, "bench_hotel_hotel", opened, downloads)
+
+
 class TestNoJsErrors:
     """No uncaught JS exceptions on any hotel page."""
 

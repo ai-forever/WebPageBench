@@ -41,6 +41,21 @@ const vuetify = createVuetify({
 ApiService.init();
 installPagesDemo();
 
+// <a target="_blank"> opens a tab. uienv follows it and observe() dies on the
+// provisional frame ("uienv gave no JSON"). Links stay in the DOM; the click
+// must not create a browsing context or start a download.
+document.addEventListener(
+  "click",
+  (event) => {
+    const el = event.target;
+    if (!(el instanceof Element)) return;
+    const link = el.closest('a[target="_blank"]');
+    if (!link) return;
+    event.preventDefault();
+  },
+  true,
+);
+
 createApp(App)
   .use(router)
   .use(vuetify)
