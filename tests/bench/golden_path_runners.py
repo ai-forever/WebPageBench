@@ -684,12 +684,19 @@ def run_files(page, track_id: str, stem: str, task: dict[str, Any]) -> None:
     select_files_year(page, str(year))
     if not download:
         return
-    link = page.get_by_role("link", name="Скачать локальный файл")
-    link.first.wait_for(state="visible", timeout=10000)
+    filename = download.get("file")
+    assert isinstance(filename, str) and filename, f"{stem}: missing target download filename"
+    card = page.locator(".bench-files__card").filter(
+        has=page.get_by_text(filename, exact=True),
+    )
+    link = card.get_by_role("link", name="Скачать локальный файл")
+    link.wait_for(state="visible", timeout=10000)
     with page.expect_download(timeout=15000) as dl_info:
-        link.first.click()
+        link.click()
     download_obj = dl_info.value
-    assert download_obj.suggested_filename, f"{stem}: empty download filename"
+    assert download_obj.suggested_filename == filename, (
+        f"{stem}: expected {filename!r}, downloaded {download_obj.suggested_filename!r}"
+    )
 
 
 RUNNERS: list[tuple[str, Callable]] = [
